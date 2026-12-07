@@ -39,13 +39,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-publish-${{ matrix.rid }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
@@ -105,7 +105,7 @@ jobs:
           cp publish/PSTConverter README.md LICENSE stage/
           tar -czf "dist/PSTConverter-$VERSION-${{ matrix.rid }}.tar.gz" -C stage .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: PSTConverter-${{ matrix.rid }}
           path: dist/*
@@ -121,7 +121,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
