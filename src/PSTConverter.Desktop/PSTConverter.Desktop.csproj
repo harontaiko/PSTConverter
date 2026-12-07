@@ -7,12 +7,17 @@
     <Description>Desktop app for converting folders of .eml and .msg files into an Outlook .pst file.</Description>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <ApplicationIcon>..\..\packaging\icons\pstconverter.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\packaging\icons\pstconverter-256.png" Link="Assets\pstconverter-256.png" />
   </ItemGroup>
 
   <ItemGroup>

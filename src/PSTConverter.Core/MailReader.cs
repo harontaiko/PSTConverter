@@ -5,13 +5,11 @@ using MsgReader.Outlook;
 
 namespace PSTConverter;
 
-/// <summary>Headline details of one file, for listing it before conversion.</summary>
 public sealed record MailSummary(MailFile File, string From, string Subject, DateTimeOffset? Date);
 
-/// <summary>Everything the preview shows for one file.</summary>
 public sealed record MailPreview(string From, string To, string Cc, string Subject, DateTimeOffset? Date, string Body, IReadOnlyList<string> Attachments);
 
-/// <summary>Reads .eml and .msg files into MIME messages, and summarises any supported file for preview.</summary>
+/// <summary>Loads .eml and .msg as MimeKit messages; summarises files for preview.</summary>
 public static class MailReader
 {
     private const string OutlookMessageType = "application/vnd.ms-outlook";
@@ -19,7 +17,6 @@ public static class MailReader
     public static MimeMessage LoadMessage(string path) =>
         IsMsg(path) ? FromMsg(path) : MimeMessage.Load(path);
 
-    /// <summary>Reads only what a list row needs; for .eml files that is just the headers.</summary>
     public static MailSummary Summarise(MailFile file)
     {
         switch (file.Kind)

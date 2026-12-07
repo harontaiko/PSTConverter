@@ -1,6 +1,5 @@
 namespace PSTConverter;
 
-/// <summary>What a conversion produces.</summary>
 public enum OutputFormat
 {
     Pst,
@@ -10,12 +9,10 @@ public enum OutputFormat
     Mbox,
 }
 
-/// <summary>Names and file conventions for each <see cref="OutputFormat"/>.</summary>
 public static class OutputFormats
 {
     public static IReadOnlyList<OutputFormat> All { get; } = Enum.GetValues<OutputFormat>();
 
-    /// <summary>True when the output is one file (a .pst); false when it's a folder of files.</summary>
     public static bool IsSingleFile(this OutputFormat format) => format == OutputFormat.Pst;
 
     public static string DisplayName(this OutputFormat format) => format switch

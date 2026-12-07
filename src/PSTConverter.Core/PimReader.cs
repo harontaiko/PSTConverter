@@ -3,13 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace PSTConverter;
 
-/// <summary>One event or task taken out of an .ics file, wrapped as a calendar of its own.</summary>
 public sealed record CalendarEntry(string Text, bool IsTask);
 
-/// <summary>
-/// Splits .vcf and .ics files into single entries. PstBuilder maps one contact or event at a time,
-/// and splitting lets one bad entry be skipped without losing the rest of the file.
-/// </summary>
+/// <summary>Splits .vcf and .ics files into single entries for PstBuilder.</summary>
 public static partial class PimReader
 {
     public static IReadOnlyList<string> SplitVcards(string text) =>
@@ -26,7 +22,6 @@ public static partial class PimReader
             .ToList();
     }
 
-    /// <summary>The first value of a property such as FN or SUMMARY, without parameters or escapes.</summary>
     public static string? Property(string entry, string name)
     {
         var match = Regex.Match(entry, $@"^{Regex.Escape(name)}(;[^:\r\n]*)?:(?<value>[^\r\n]*)", RegexOptions.Multiline | RegexOptions.IgnoreCase);
@@ -67,7 +62,6 @@ public static partial class PimReader
         }
     }
 
-    // RFC 5545 and 6350 fold long lines by starting the continuation with a space or tab.
     private static string Unfold(string text) => FoldedLine().Replace(text, string.Empty);
 
     [GeneratedRegex(@"\r?\n[ \t]")]

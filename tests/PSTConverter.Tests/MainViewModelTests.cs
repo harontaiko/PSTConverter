@@ -2,7 +2,6 @@ using PSTConverter.Desktop;
 
 namespace PSTConverter.Tests;
 
-/// <summary>Checks the desktop app's behaviour through its view model, without opening a window.</summary>
 public sealed class MainViewModelTests : IDisposable
 {
     private readonly TempDirectory _temp = new();
@@ -130,5 +129,67 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Contains("doesn't exist", vm.Status, StringComparison.Ordinal);
         Assert.Empty(vm.Folders);
         Assert.False(vm.CanConvert);
+    }
+
+    [Fact]
+    public async Task Tick_all_and_untick_all_cover_every_folder()
+    {
+        _temp.WriteEml("Inbox/a.eml", "A");
+        _temp.WriteEml("Inbox/Clients/b.eml", "B");
+        var vm = await Open("Inbox");
+
+        vm.SetAllFolders(false);
+        Assert.Equal(0, vm.SelectedCount);
+        Assert.False(vm.CanConvert);
+
+        vm.Folders[0].Children[0].IsChecked = false;
+        vm.SetAllFolders(true);
+        Assert.Equal(2, vm.SelectedCount);
+        Assert.True(vm.CanConvert);
+    }
+
+    [Fact]
+    public async Task Copying_an_email_gives_its_headers_and_body_as_text()
+    {
+        _temp.WriteEml("Inbox/a.eml", "Hello", attachment: ("notes.txt", "hi"u8.ToArray()));
+        var vm = await Open("Inbox");
+        Assert.Equal(string.Empty, vm.PreviewText);
+
+        vm.SelectedMessage = vm.Messages[0];
+        await vm.PreviewLoading;
+
+        var lines = vm.PreviewText.Split(Environment.NewLine);
+        Assert.Equal("Hello", lines[0]);
+        Assert.StartsWith("From: Sender", lines[1], StringComparison.Ordinal);
+        Assert.Contains("Attachments: notes.txt", lines);
+        Assert.Equal(vm.Preview!.Body, lines[^1]);
+    }
+
+    [Fact]
+    public async Task Clearing_results_empties_the_results_tab()
+    {
+        _temp.WriteEml("Inbox/a.eml", "A");
+        _temp.WriteFile("Inbox/b.msg", "junk");
+        var vm = await Open("Inbox");
+        Assert.False(vm.HasResults);
+        await vm.ConvertAsync();
+        Assert.True(vm.HasResults);
+
+        vm.ClearResults();
+
+        Assert.Empty(vm.Results);
+        Assert.False(vm.HasSkipped);
+        Assert.False(vm.HasResult);
+        Assert.False(vm.HasResults);
+        Assert.Equal(MainViewModel.PreviewTab, vm.SelectedTab);
+        Assert.StartsWith("Results cleared.", vm.Status, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void About_shows_a_plain_version_and_open_source_parts()
+    {
+        Assert.Matches(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$", AppInfo.Version);
+        Assert.All(AppInfo.BuiltWith, part => Assert.Contains("(MIT)", part, StringComparison.Ordinal));
+        Assert.StartsWith(AppInfo.Website, AppInfo.ReportProblemPage, StringComparison.Ordinal);
     }
 }

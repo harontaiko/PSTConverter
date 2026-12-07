@@ -7,7 +7,7 @@ using MsgKit;
 
 namespace PSTConverter;
 
-/// <summary>Writes each email as an .eml, .msg or .html file, or appends it to one .mbox per folder, mirroring the input folders.</summary>
+/// <summary>Writes .eml, .msg, .html files or one .mbox per folder.</summary>
 internal sealed partial class FileOutputWriter(ConverterOptions options) : OutputWriter
 {
     private readonly List<string> _created = [];
@@ -19,7 +19,6 @@ internal sealed partial class FileOutputWriter(ConverterOptions options) : Outpu
         var (top, rest) = Segments(options.FolderName, folder.RelativePath);
         string[] mailbox = [.. top, .. rest];
 
-        // Files mirror the input folders; mailboxes sit under the chosen folder name, as in a .pst.
         var directory = options.Format == OutputFormat.Mbox
             ? Path.Combine([options.OutputPath, .. mailbox])
             : Path.Combine([options.OutputPath, .. rest]);
@@ -131,7 +130,6 @@ internal sealed partial class FileOutputWriter(ConverterOptions options) : Outpu
         using var buffer = new MemoryStream();
         message.WriteTo(format, buffer);
 
-        // mboxrd: a body line starting "From " would read as a new message, so it gains a ">".
         var text = FromLine().Replace(Encoding.Latin1.GetString(buffer.ToArray()), ">$1");
         var sender = message.From.Mailboxes.FirstOrDefault()?.Address is { Length: > 0 } address ? address : "MAILER-DAEMON";
         var date = (message.Date == DateTimeOffset.MinValue ? DateTimeOffset.UtcNow : message.Date).UtcDateTime;
@@ -165,7 +163,6 @@ internal sealed partial class FileOutputWriter(ConverterOptions options) : Outpu
         var body = html ?? $"<pre>{WebUtility.HtmlEncode(message.TextBody ?? string.Empty)}</pre>";
         var page = new StringBuilder()
             .Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
-            // Block scripts and remote content: saved mail must not run code or load trackers when opened.
             .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'\">\n")
             .Append("<title>").Append(WebUtility.HtmlEncode(message.Subject ?? string.Empty)).Append("</title>\n")
             .Append("<style>body{font-family:system-ui,sans-serif;margin:2em;max-width:60em}header{border-bottom:1px solid #ccc;padding-bottom:1em;margin-bottom:1em}header p{margin:.2em 0}pre{white-space:pre-wrap}</style>\n")
@@ -187,7 +184,6 @@ internal sealed partial class FileOutputWriter(ConverterOptions options) : Outpu
     private static string HeaderLine(string label, string value) =>
         value.Length == 0 ? string.Empty : $"<p><b>{label}:</b> {WebUtility.HtmlEncode(value)}</p>\n";
 
-    /// <summary>Attachments and inline images as (file name, bytes, content ID when shown inside the body).</summary>
     private static IEnumerable<(string Name, byte[] Content, string? ContentId)> Parts(MimeMessage message)
     {
         foreach (var entity in message.BodyParts)

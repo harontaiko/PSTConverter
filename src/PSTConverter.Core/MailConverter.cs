@@ -1,6 +1,5 @@
 namespace PSTConverter;
 
-/// <summary>Kinds of problem the person running the tool can fix, so each interface can add its own hint.</summary>
 public enum ConversionProblem
 {
     MissingFolder,
@@ -8,32 +7,27 @@ public enum ConversionProblem
     OutputExists,
 }
 
-/// <summary>A problem the person running the tool can fix, reported without a stack trace.</summary>
 public sealed class ConversionException(ConversionProblem problem, string message) : Exception(message)
 {
     public ConversionProblem Problem { get; } = problem;
 }
 
-/// <summary>A file that couldn't be read, and why.</summary>
 public sealed record SkippedFile(string RelativePath, string Reason);
 
-/// <summary>How many files a folder had and how many were saved.</summary>
 public sealed record FolderReport(string Folder, int Found, int Saved)
 {
     public int Skipped => Found - Saved;
 }
 
-/// <summary>Outcome of a conversion. A very large or split .pst produces several numbered files.</summary>
 public sealed record ConversionResult(
     int Added,
     IReadOnlyList<SkippedFile> Skipped,
     IReadOnlyList<string> OutputFiles,
     IReadOnlyList<FolderReport> Folders);
 
-/// <summary>One file handled during a conversion; <see cref="Skipped"/> is set when it couldn't be read.</summary>
 public sealed record ConversionProgress(int Done, int Total, string RelativePath, SkippedFile? Skipped = null);
 
-/// <summary>Converts the mail, contact and calendar files in a folder into the chosen output format.</summary>
+/// <summary>Runs a conversion and reports progress and per-folder results.</summary>
 public sealed class MailConverter(IProgress<ConversionProgress>? progress = null)
 {
     public ConversionResult Convert(ConverterOptions options, CancellationToken cancellationToken = default)

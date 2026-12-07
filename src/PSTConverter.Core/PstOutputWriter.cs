@@ -5,11 +5,9 @@ using PstBuilder.Pim;
 
 namespace PSTConverter;
 
-/// <summary>Writes mail, contacts, calendar entries and tasks into a new Unicode .pst, split into parts when asked.</summary>
+/// <summary>Writes a Unicode .pst with PstBuilder, split into parts on request.</summary>
 internal sealed class PstOutputWriter : OutputWriter
 {
-    // EmlMapper also has an overload taking MimeKit 4's MimeMessage, which this project can't compile against,
-    // so the byte[] overload is bound directly.
     private static readonly Func<byte[], DateTime?, DateTime?, int?, MessageItem> ToMessageItem =
         typeof(EmlMapper).GetMethod(nameof(EmlMapper.ToMessageItem), BindingFlags.Public | BindingFlags.Static, [typeof(byte[]), typeof(DateTime?), typeof(DateTime?), typeof(int?)])!
             .CreateDelegate<Func<byte[], DateTime?, DateTime?, int?, MessageItem>>();
@@ -87,8 +85,6 @@ internal sealed class PstOutputWriter : OutputWriter
 
     public override void Dispose() => _session.Dispose();
 
-    // PstBuilder can roll over to a new part just before finishing, leaving a last part with no items.
-    // An empty store has a fixed size for a given name, so any part no larger than that holds nothing.
     private void RemoveEmptyParts(List<string> parts)
     {
         var probe = Path.Combine(Path.GetTempPath(), $"pstconverter-{Guid.NewGuid():N}.pst");

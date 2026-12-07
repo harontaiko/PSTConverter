@@ -1,11 +1,12 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
 namespace PSTConverter.Desktop;
 
-/// <summary>Main window: connects buttons, the Enter key and the system pickers to <see cref="MainViewModel"/>.</summary>
+/// <summary>Connects menus, buttons and pickers to MainViewModel.</summary>
 public sealed partial class MainWindow : Window
 {
     public MainWindow() => InitializeComponent();
@@ -66,4 +67,28 @@ public sealed partial class MainWindow : Window
     private void Cancel(object? sender, RoutedEventArgs e) => ViewModel.Cancel();
 
     private void ShowInFolder(object? sender, RoutedEventArgs e) => ViewModel.ShowResultFolder();
+
+    private void Exit(object? sender, RoutedEventArgs e) => Close();
+
+    private void TickAll(object? sender, RoutedEventArgs e) => ViewModel.SetAllFolders(true);
+
+    private void UntickAll(object? sender, RoutedEventArgs e) => ViewModel.SetAllFolders(false);
+
+    private async void CopyEmail(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.HasPreview && Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(ViewModel.PreviewText);
+        }
+    }
+
+    private void ClearResults(object? sender, RoutedEventArgs e) => ViewModel.ClearResults();
+
+    private async void OpenHelp(object? sender, RoutedEventArgs e) => await Launcher.LaunchUriAsync(new Uri(AppInfo.HelpPage));
+
+    private async void ReportProblem(object? sender, RoutedEventArgs e) => await Launcher.LaunchUriAsync(new Uri(AppInfo.ReportProblemPage));
+
+    private async void OpenReleases(object? sender, RoutedEventArgs e) => await Launcher.LaunchUriAsync(new Uri(AppInfo.ReleasesPage));
+
+    private async void ShowAbout(object? sender, RoutedEventArgs e) => await new AboutWindow().ShowDialog(this);
 }

@@ -11,10 +11,8 @@ updates:
     commit-message:
       prefix: chore(deps)
     groups:
-      # Test tooling moves together and never ships to users, so one pull request is enough.
       test-tooling:
         patterns: ['Microsoft.NET.Test.Sdk', 'xunit*', 'MsgKit', 'XstReader.Api']
-      # These decide what ends up in the .pst; review their updates on their own.
       mail-libraries:
         patterns: ['PstBuilder*', 'MimeKit', 'MsgReader']
       desktop:
@@ -41,6 +39,5 @@ updates:
     commit-message:
       prefix: chore(deps)
     ignore:
-      # Moving to a new major .NET version is a deliberate upgrade, not a routine bump.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']

@@ -2,7 +2,6 @@ using Avalonia;
 
 namespace PSTConverter.Desktop;
 
-/// <summary>Entry point for the desktop app.</summary>
 internal static class Program
 {
     [STAThread]

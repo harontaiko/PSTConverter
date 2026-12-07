@@ -5,6 +5,7 @@
         x:Class="PSTConverter.Desktop.MainWindow"
         x:DataType="local:MainViewModel"
         Title="PSTConverter"
+        Icon="/Assets/pstconverter-256.png"
         Width="1100" Height="760" MinWidth="820" MinHeight="600"
         WindowStartupLocation="CenterScreen">
   <Window.Styles>
@@ -13,6 +14,34 @@
       <Setter Property="MinHeight" Value="0" />
     </Style>
   </Window.Styles>
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem Header="_Open folder…" Click="ChooseFolder" IsEnabled="{Binding IsIdle}" InputGesture="Ctrl+O" HotKey="Ctrl+O" />
+        <MenuItem Header="_Save to…" Click="ChooseOutput" IsEnabled="{Binding IsIdle}" InputGesture="Ctrl+S" HotKey="Ctrl+S" />
+        <Separator />
+        <MenuItem Header="_Convert" Click="Convert" IsEnabled="{Binding CanConvert}" InputGesture="F5" HotKey="F5" />
+        <MenuItem Header="C_ancel conversion" Click="Cancel" IsEnabled="{Binding IsBusy}" />
+        <MenuItem Header="Show in _folder" Click="ShowInFolder" IsEnabled="{Binding HasResult}" />
+        <Separator />
+        <MenuItem Header="E_xit" Click="Exit" InputGesture="Ctrl+Q" HotKey="Ctrl+Q" />
+      </MenuItem>
+      <MenuItem Header="_Edit">
+        <MenuItem Header="_Tick all folders" Click="TickAll" IsEnabled="{Binding HasFolders}" />
+        <MenuItem Header="_Untick all folders" Click="UntickAll" IsEnabled="{Binding HasFolders}" />
+        <Separator />
+        <MenuItem Header="_Copy email text" Click="CopyEmail" IsEnabled="{Binding HasPreview}" InputGesture="Ctrl+Shift+C" HotKey="Ctrl+Shift+C" />
+        <MenuItem Header="C_lear results" Click="ClearResults" IsEnabled="{Binding HasResults}" />
+      </MenuItem>
+      <MenuItem Header="_Help">
+        <MenuItem Header="_How to use PSTConverter" Click="OpenHelp" InputGesture="F1" HotKey="F1" />
+        <MenuItem Header="_Report a problem" Click="ReportProblem" />
+        <MenuItem Header="_Check for a new version" Click="OpenReleases" />
+      </MenuItem>
+      <MenuItem Header="_About">
+        <MenuItem Header="_About PSTConverter" Click="ShowAbout" />
+      </MenuItem>
+    </Menu>
   <DockPanel Margin="16">
 
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
@@ -146,5 +175,6 @@
         </TabItem>
       </TabControl>
     </Grid>
+  </DockPanel>
   </DockPanel>
 </Window>

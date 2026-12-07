@@ -3,6 +3,7 @@ Type=Application
 Name=PSTConverter
 Comment=Convert .eml and .msg emails into an Outlook .pst file
 Exec=pstconverter-desktop
+Icon=pstconverter
 Terminal=false
 Categories=Office;Email;
 Keywords=pst;outlook;eml;msg;email;

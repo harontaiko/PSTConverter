@@ -1,8 +1,5 @@
 <Project>
-  <!--
-    Release builds of the two apps are self-contained single files, so users don't need .NET installed.
-    ReadyToRun precompiles them for fast start-up. Trimming stays off: the mail libraries use reflection.
-  -->
+  <!-- Release apps: self-contained single files, ReadyToRun, no trimming (mail libraries use reflection). -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' and '$(IsTestProject)' != 'true' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe')">
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>

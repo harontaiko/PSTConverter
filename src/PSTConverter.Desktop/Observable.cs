@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 
 namespace PSTConverter.Desktop;
 
-/// <summary>Base for view models: raises property-change notifications for bindings.</summary>
 public abstract class Observable : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;

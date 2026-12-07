@@ -1,6 +1,5 @@
 namespace PSTConverter.Tests;
 
-/// <summary>Checks the command line's messages, prompt and exit codes.</summary>
 public sealed class CliTests : IDisposable
 {
     private readonly TempDirectory _temp = new();

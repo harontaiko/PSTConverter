@@ -1,6 +1,5 @@
 namespace PSTConverter.Tests;
 
-/// <summary>Checks splitting of contact and calendar files, and the summaries shown before converting.</summary>
 public sealed class PimReaderTests : IDisposable
 {
     private readonly TempDirectory _temp = new();

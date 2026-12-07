@@ -2,23 +2,17 @@ using System.Globalization;
 
 namespace PSTConverter;
 
-/// <summary>Result of reading the command line.</summary>
 internal abstract record ParseResult;
 
-/// <summary>The command line asked for a conversion, or with <paramref name="ListOnly"/> for a list of folders.</summary>
-/// <param name="Only">Folders given with --only; empty means all.</param>
 internal sealed record ParsedOptions(ConverterOptions Options, IReadOnlyList<string> Only, bool ListOnly) : ParseResult;
 
-/// <summary>The command line asked for help.</summary>
 internal sealed record HelpRequested : ParseResult;
 
-/// <summary>The command line asked for the version.</summary>
 internal sealed record VersionRequested : ParseResult;
 
-/// <summary>The command line couldn't be understood; the message says how to fix it.</summary>
 internal sealed record ParseError(string Message) : ParseResult;
 
-/// <summary>Turns command-line arguments into conversion options.</summary>
+/// <summary>Parses command-line arguments into conversion options.</summary>
 internal static class ArgumentParser
 {
     private static readonly HashSet<string> OptionsWithValues = ["-o", "--output", "-f", "--folder", "-t", "--format", "-s", "--split", "--only"];
@@ -138,7 +132,6 @@ internal static class ArgumentParser
             list);
     }
 
-    /// <summary>Reads sizes such as "500MB", "1.5 GB" or "2g"; units are binary (1 GB = 1024 MB).</summary>
     internal static long? ParseSize(string value)
     {
         var text = value.Trim().ToUpperInvariant().Replace(" ", string.Empty).TrimEnd('B');

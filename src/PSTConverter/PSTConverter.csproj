@@ -4,6 +4,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>PSTConverter</AssemblyName>
     <RootNamespace>PSTConverter</RootNamespace>
+    <ApplicationIcon>..\..\packaging\icons\pstconverter.ico</ApplicationIcon>
     <Description>Command line for converting folders of .eml and .msg files into an Outlook .pst file.</Description>
   </PropertyGroup>
 

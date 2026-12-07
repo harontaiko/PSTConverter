@@ -4,7 +4,6 @@ using MsgReader.Outlook;
 
 namespace PSTConverter.Tests;
 
-/// <summary>Checks that files end up in each output format with their content, and that problems are handled.</summary>
 public sealed class MailConverterTests : IDisposable
 {
     private readonly TempDirectory _temp = new();
@@ -293,7 +292,6 @@ public sealed class MailConverterTests : IDisposable
         Assert.False(Directory.Exists(_temp.Combine("out")) && Directory.EnumerateFileSystemEntries(_temp.Combine("out")).Any());
     }
 
-    /// <summary>Runs an action on the first progress report, on the converting thread.</summary>
     private sealed class Progress(Action onFirst) : IProgress<ConversionProgress>
     {
         private bool _done;

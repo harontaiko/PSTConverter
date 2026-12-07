@@ -4,7 +4,6 @@ using Avalonia.Markup.Xaml;
 
 namespace PSTConverter.Desktop;
 
-/// <summary>Application shell: loads the theme and opens the main window.</summary>
 public sealed class App : Application
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);

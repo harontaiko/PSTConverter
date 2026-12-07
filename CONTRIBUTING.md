@@ -66,10 +66,9 @@ connection or a screen.
 - Messages to users say what happened and what to do next. For example:
   "The folder X doesn't exist. Check the path and try again."
 - Never show users a stack trace or error code.
-- Put a short comment at the top of each class saying what it is for. Don't
-  name authors in comments.
-- Inside methods, comment only to explain something surprising. Don't
-  describe what the code plainly does.
+- Put one short line at the top of each important class: its purpose and
+  any key technical detail. Don't name authors in comments.
+- Don't add comments anywhere else in the code. Choose clear names instead.
 - The desktop app uses the system font and the standard theme. Keep it
   plain and quick to start.
 
@@ -98,6 +97,12 @@ feat(cli): add a --quiet option
 - For a PstBuilder, MimeKit or MsgReader update, also convert a real folder
   of mail and open the .pst in Outlook, because conversions can change
   between versions.
+- PstBuilder.Eml is built against MimeKit 4, but MsgKit and our code use
+  MimeKit 5. Their types clash, so MimeKit 4 is referenced with
+  `ExcludeAssets="compile"`: it ships for PstBuilder to use at run time, and
+  we compile only against MimeKit 5. For the same reason, PstOutputWriter
+  calls PstBuilder's `byte[]` overload through reflection. Keep both until
+  PstBuilder moves to MimeKit 5.
 - Only add packages with an open-source licence. PSTConverter must not
   depend on paid or licensed packages.
 - Don't add a package with a known security problem. The dependency audit

@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace PSTConverter.Desktop;
 
-/// <summary>State and actions of the main window, kept free of UI types so it can be tested without a display.</summary>
+/// <summary>Main window state and actions, free of UI types for testing.</summary>
 public sealed class MainViewModel : Observable
 {
     public const int PreviewTab = 0;
@@ -61,8 +61,16 @@ public sealed class MainViewModel : Observable
     public IReadOnlyList<FolderNode> Folders
     {
         get => _folders;
-        private set => Set(ref _folders, value);
+        private set
+        {
+            if (Set(ref _folders, value))
+            {
+                OnPropertyChanged(nameof(HasFolders));
+            }
+        }
     }
+
+    public bool HasFolders => _folders.Count > 0;
 
     public FolderNode? SelectedFolder
     {
@@ -90,10 +98,8 @@ public sealed class MainViewModel : Observable
 
     public bool HasMessages => _messages.Count > 0;
 
-    /// <summary>The list load started by the last folder selection, so tests can wait for it.</summary>
     internal Task MessagesLoading { get; private set; } = Task.CompletedTask;
 
-    /// <summary>The preview load started by the last email selection, so tests can wait for it.</summary>
     internal Task PreviewLoading { get; private set; } = Task.CompletedTask;
 
     public string MessagesHint
@@ -122,6 +128,7 @@ public sealed class MainViewModel : Observable
             if (Set(ref _preview, value))
             {
                 OnPropertyChanged(nameof(HasPreview));
+                OnPropertyChanged(nameof(PreviewText));
                 OnPropertyChanged(nameof(PreviewDate));
                 OnPropertyChanged(nameof(PreviewAttachments));
             }
@@ -129,6 +136,37 @@ public sealed class MainViewModel : Observable
     }
 
     public bool HasPreview => _preview is not null;
+
+    public string PreviewText
+    {
+        get
+        {
+            if (_preview is not { } p)
+            {
+                return string.Empty;
+            }
+
+            var lines = new List<string> { p.Subject, $"From: {p.From}", $"To: {p.To}" };
+            if (!string.IsNullOrEmpty(p.Cc))
+            {
+                lines.Add($"Cc: {p.Cc}");
+            }
+
+            if (PreviewDate.Length > 0)
+            {
+                lines.Add($"Date: {PreviewDate}");
+            }
+
+            if (PreviewAttachments.Length > 0)
+            {
+                lines.Add($"Attachments: {PreviewAttachments}");
+            }
+
+            lines.Add(string.Empty);
+            lines.Add(p.Body);
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
 
     public string PreviewDate => _preview?.Date?.ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture) ?? string.Empty;
 
@@ -235,10 +273,15 @@ public sealed class MainViewModel : Observable
     public IReadOnlyList<FolderReport> Results
     {
         get => _results;
-        private set => Set(ref _results, value);
+        private set
+        {
+            if (Set(ref _results, value))
+            {
+                OnPropertyChanged(nameof(HasResults));
+            }
+        }
     }
 
-    /// <summary>Files that were skipped, one per line; empty when none were.</summary>
     public string Skipped
     {
         get => _skipped;
@@ -247,6 +290,7 @@ public sealed class MainViewModel : Observable
             if (Set(ref _skipped, value))
             {
                 OnPropertyChanged(nameof(HasSkipped));
+                OnPropertyChanged(nameof(HasResults));
             }
         }
     }
@@ -261,11 +305,14 @@ public sealed class MainViewModel : Observable
             if (Set(ref _resultFolder, value))
             {
                 OnPropertyChanged(nameof(HasResult));
+                OnPropertyChanged(nameof(HasResults));
             }
         }
     }
 
     public bool HasResult => _resultFolder is not null;
+
+    public bool HasResults => _results.Count > 0 || _skipped.Length > 0 || _resultFolder is not null;
 
     public int SelectedTab
     {
@@ -273,7 +320,6 @@ public sealed class MainViewModel : Observable
         set => Set(ref _selectedTab, value);
     }
 
-    /// <summary>Scans the folder and shows what it holds. Everything is ticked to start with.</summary>
     public async Task OpenFolderAsync(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || _isBusy)
@@ -387,6 +433,34 @@ public sealed class MainViewModel : Observable
     }
 
     public void Cancel() => _conversion?.Cancel();
+
+    public void SetAllFolders(bool ticked)
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        foreach (var root in _folders)
+        {
+            root.IsChecked = ticked;
+        }
+    }
+
+    public void ClearResults()
+    {
+        if (_isBusy || !HasResults)
+        {
+            return;
+        }
+
+        Results = [];
+        Skipped = string.Empty;
+        ResultFolder = null;
+        Progress = 0;
+        Status = HasFolders ? "Results cleared. Change your choices and convert again." : "Choose the folder with your emails.";
+        SelectedTab = PreviewTab;
+    }
 
     public void ShowResultFolder()
     {

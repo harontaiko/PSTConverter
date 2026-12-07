@@ -4,7 +4,7 @@ using XstReader;
 
 namespace PSTConverter.Tests;
 
-/// <summary>A folder under the system temp directory, with helpers that write small mail, contact and calendar files.</summary>
+/// <summary>Temporary folder with writers for small test mail, contact and calendar files.</summary>
 internal sealed class TempDirectory : IDisposable
 {
     public TempDirectory()
@@ -55,7 +55,6 @@ internal sealed class TempDirectory : IDisposable
         return WriteFile(relativePath, text.ToString().ReplaceLineEndings("\r\n"));
     }
 
-    /// <summary>An HTML email whose body shows an inline image by content ID.</summary>
     public string WriteHtmlEml(string relativePath, string subject) =>
         WriteFile(relativePath, $"""
             From: Sender <sender@example.com>
@@ -119,7 +118,6 @@ internal sealed class TempDirectory : IDisposable
         }
         catch (IOException)
         {
-            // A file still held open on Windows shouldn't fail the test; the OS cleans temp folders.
         }
     }
 
@@ -131,17 +129,13 @@ internal sealed class TempDirectory : IDisposable
     }
 }
 
-/// <summary>A message as read back from a .pst file.</summary>
 internal sealed record PstMessage(string Folder, string Subject, string Body, string[] To, string[] Cc, string[] Attachments);
 
-/// <summary>Reads .pst files back with an independent reader, so tests check what Outlook would see.</summary>
+/// <summary>Reads .pst files back with XstReader, independent of PstBuilder.</summary>
 internal static class Pst
 {
-    // XstReader re-reads the file on a background thread after Dispose. Reading a copy that lives until the
-    // test process exits stops that thread failing when a test deletes its temp folder.
     private static readonly string ReadCopies = CreateReadCopies();
 
-    /// <summary>Folder paths below <paramref name="rootName"/> with item counts, as "Imported=2", "Imported/Sub=1".</summary>
     public static IReadOnlyList<string> Describe(string pstPath, string rootName = "Imported")
     {
         using var file = Open(pstPath);
@@ -176,7 +170,6 @@ internal static class Pst
             }
             catch (IOException)
             {
-                // Still open on Windows while the reader's thread finishes; the OS cleans temp folders.
             }
         };
         return directory;
@@ -217,7 +210,6 @@ internal static class Pst
     }
 }
 
-/// <summary>Collects progress reports on the converting thread, in order.</summary>
 internal sealed class RecordingProgress : IProgress<ConversionProgress>
 {
     public List<ConversionProgress> Reports { get; } = [];

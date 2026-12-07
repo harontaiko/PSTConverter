@@ -1,6 +1,6 @@
 name: Build and release
 
-# Every push to master builds both apps for each platform; a tag such as v1.2.0 also publishes a GitHub release.
+# Builds both apps for every platform; v* tags publish a release.
 on:
   push:
     branches: [master]
@@ -29,12 +29,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # "smoke" marks targets the runner can execute, so the shipped command line itself is tested.
           - { rid: win-x64, os: windows-latest, smoke: true }
           - { rid: win-arm64, os: windows-latest, smoke: false }
           - { rid: linux-x64, os: ubuntu-latest, smoke: true, deb: amd64 }
           - { rid: linux-arm64, os: ubuntu-latest, smoke: false, deb: arm64 }
-          # macOS binaries are built on macOS so the SDK can sign them; unsigned ones won't start on Apple silicon.
           - { rid: osx-arm64, os: macos-latest, smoke: true }
           - { rid: osx-x64, os: macos-latest, smoke: false }
     defaults:
@@ -137,6 +135,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           flags=(--generate-notes --verify-tag --title "PSTConverter $GITHUB_REF_NAME")
-          # Tags such as v1.2.0-beta.1 are marked as pre-releases.
           [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"

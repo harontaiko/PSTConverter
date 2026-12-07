@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a .deb holding the command line and the desktop app from a self-contained publish.
+# Packages both apps as a .deb.
 # Usage: packaging/linux/build-deb.sh <publish-dir> <version> <amd64|arm64> <output-dir>
 set -euo pipefail
 
@@ -23,11 +23,13 @@ mkdir -p "$root/usr/bin"
 ln -s ../lib/pstconverter/PSTConverter "$root/usr/bin/pstconverter"
 ln -s ../lib/pstconverter/PSTConverterDesktop "$root/usr/bin/pstconverter-desktop"
 install -Dm644 "$repo/packaging/linux/pstconverter.desktop" "$root/usr/share/applications/pstconverter.desktop"
+for size in 16 32 48 64 128 256; do
+  install -Dm644 "$repo/packaging/icons/pstconverter-$size.png" "$root/usr/share/icons/hicolor/${size}x${size}/apps/pstconverter.png"
+done
 install -Dm644 "$repo/README.md" "$root/usr/share/doc/pstconverter/README.md"
 install -Dm644 "$repo/LICENSE" "$root/usr/share/doc/pstconverter/copyright"
 
 mkdir -p "$root/DEBIAN"
-# ICU supplies culture data to .NET; X11 and fontconfig are what the desktop app draws with.
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: pstconverter
 Version: $version

@@ -1,6 +1,5 @@
 namespace PSTConverter;
 
-/// <summary>Kinds of file PSTConverter reads.</summary>
 public enum MailKind
 {
     Email,
@@ -8,19 +7,15 @@ public enum MailKind
     Calendar,
 }
 
-/// <summary>One file found in the input folder.</summary>
-/// <param name="RelativePath">Path from the input folder, using the system's separator.</param>
 public sealed record MailFile(string FullPath, string RelativePath, MailKind Kind)
 {
     public string Name => Path.GetFileName(FullPath);
 }
 
-/// <summary>A folder in the input, with the mail files directly inside it and its subfolders.</summary>
 public sealed class MailFolder(string name, string relativePath, IReadOnlyList<MailFile> files, IReadOnlyList<MailFolder> children)
 {
     public string Name { get; } = name;
 
-    /// <summary>Path from the input folder with "/" separators; "" for the input folder itself.</summary>
     public string RelativePath { get; } = relativePath;
 
     public IReadOnlyList<MailFile> Files { get; } = files;
@@ -39,7 +34,7 @@ public sealed class MailFolder(string name, string relativePath, IReadOnlyList<M
     }
 }
 
-/// <summary>Finds the mail, contact and calendar files in a folder tree.</summary>
+/// <summary>Scans a folder tree for .eml, .msg, .vcf and .ics files.</summary>
 public static class MailboxScanner
 {
     private static readonly Dictionary<string, MailKind> Kinds = new(StringComparer.OrdinalIgnoreCase)
@@ -54,7 +49,6 @@ public static class MailboxScanner
 
     public static bool TryGetKind(string path, out MailKind kind) => Kinds.TryGetValue(Path.GetExtension(path), out kind);
 
-    /// <summary>Scans <paramref name="directory"/>; with <paramref name="recursive"/> false, subfolders are left out.</summary>
     public static MailFolder Scan(string directory, bool recursive = true)
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
@@ -66,10 +60,6 @@ public static class MailboxScanner
         return ScanFolder(root, root, recursive);
     }
 
-    /// <summary>
-    /// The folders named in <paramref name="folders"/> (relative paths, "/" or "\\" separated) and everything below them.
-    /// Throws when a name doesn't match a folder, so a typo can't silently convert nothing.
-    /// </summary>
     public static IReadOnlySet<string> Expand(MailFolder root, IEnumerable<string> folders)
     {
         var all = root.SelfAndDescendants().ToDictionary(f => f.RelativePath, StringComparer.OrdinalIgnoreCase);

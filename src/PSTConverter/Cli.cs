@@ -2,7 +2,6 @@ using System.Reflection;
 
 namespace PSTConverter;
 
-/// <summary>Process exit codes, documented in the help text.</summary>
 internal static class ExitCodes
 {
     public const int Success = 0;
@@ -10,7 +9,7 @@ internal static class ExitCodes
     public const int CompletedWithSkips = 2;
 }
 
-/// <summary>Runs the command line: help, the folder prompt, progress, messages and exit codes.</summary>
+/// <summary>Command line: help, prompt, progress, messages and exit codes.</summary>
 internal static class Cli
 {
     public static string Version
@@ -55,7 +54,6 @@ internal static class Cli
         Exit codes: 0 all converted, 1 nothing converted, 2 converted with some files skipped.
         """;
 
-    /// <param name="interactive">True when a person started the tool without arguments, for example by double-clicking it.</param>
     public static int Run(IReadOnlyList<string> args, TextReader input, TextWriter output, TextWriter errors, bool interactive)
     {
         var promptedForFolder = false;
@@ -204,7 +202,6 @@ internal static class Cli
 
     private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
-    /// <summary>Writes each converted or skipped file as it happens, on the converting thread.</summary>
     private sealed class ConsoleProgress(TextWriter output, TextWriter errors, bool quiet) : IProgress<ConversionProgress>
     {
         public void Report(ConversionProgress value)

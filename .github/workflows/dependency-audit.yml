@@ -6,7 +6,6 @@ on:
   push:
     branches: [master]
     paths: ['**/*.csproj', 'Directory.Build.props', 'global.json', '.github/workflows/dependency-audit.yml']
-  # New advisories appear without any change here, so check weekly too.
   schedule:
     - cron: '0 5 * * 1'
   workflow_dispatch:
@@ -81,7 +80,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Needs a public repository, or GitHub Advanced Security on a private one.
       - uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high

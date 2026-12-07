@@ -1,6 +1,5 @@
 namespace PSTConverter.Tests;
 
-/// <summary>Checks how command-line arguments become conversion options.</summary>
 public class ArgumentParserTests
 {
     private static ConverterOptions ParseOk(params string[] args) =>
