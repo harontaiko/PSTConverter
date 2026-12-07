@@ -26,23 +26,31 @@ internal static class Cli
 
     public static string HelpText => $"""
         PSTConverter {Version}
-        Converts a folder of .eml and .msg files into an Outlook .pst file.
+        Converts a folder of .eml and .msg emails, .vcf contacts and .ics calendars into
+        an Outlook .pst file, or into .eml, .msg, .html or .mbox files.
 
         Usage:
           PSTConverter <folder> [options]
 
         Options:
-          -o, --output <file>    Where to save the .pst (default: next to the folder, named after it)
-          -f, --folder <name>    Name of the folder inside the .pst (default: the input folder's name)
-          -r, --recursive        Include subfolders and recreate them inside the .pst
-              --overwrite        Replace the output file if it already exists
+          -t, --format <name>    pst (default), eml, msg, html or mbox
+          -o, --output <path>    Where to save: a .pst file, or a folder for the other formats
+                                 (default: next to the input folder, named after it)
+          -f, --folder <name>    Name of the top folder inside the .pst or .mbox (default: the input folder's name)
+          -r, --recursive        Include subfolders and recreate them in the output
+              --only <folder>    Convert only this subfolder and those below it; repeat for more
+          -l, --list             List the folders and how many files each holds, then stop
+          -s, --split <size>     Start a new .pst at this size, such as 1GB or 500MB
+              --overwrite        Replace an existing .pst, or write into a folder that has files
           -q, --quiet            Show only skipped files and the summary
           -v, --version          Show the version
           -h, --help             Show this help
 
         Examples:
           PSTConverter ~/Mail/Notifications
-          PSTConverter "C:\Users\me\Desktop\Notifications" -o "D:\Backup\Notifications.pst" --recursive
+          PSTConverter ~/Mail --list
+          PSTConverter ~/Mail --only Inbox --only "Clients/2026" --split 2GB
+          PSTConverter "C:\Users\me\Desktop\Notifications" --format html -o "D:\Backup\Notifications"
 
         Exit codes: 0 all converted, 1 nothing converted, 2 converted with some files skipped.
         """;
@@ -90,26 +98,60 @@ internal static class Cli
             case ParseError error:
                 errors.WriteLine(error.Message);
                 return ExitCodes.Failed;
-            case ParsedOptions { Options: var options }:
-                return Convert(options, output, errors);
+            case ParsedOptions { ListOnly: true, Options: var options }:
+                return List(options, output, errors);
+            case ParsedOptions parsed:
+                return Convert(parsed, output, errors);
             default:
                 throw new InvalidOperationException("Unhandled parse result.");
         }
     }
 
-    private static int Convert(ConverterOptions options, TextWriter output, TextWriter errors)
+    private static int List(ConverterOptions options, TextWriter output, TextWriter errors)
     {
         try
         {
-            var result = new PstConverter(new ConsoleProgress(output, errors, options.Quiet)).Convert(options);
+            var root = MailboxScanner.Scan(options.InputDirectory);
+            foreach (var folder in root.SelfAndDescendants())
+            {
+                var depth = folder.RelativePath.Length == 0 ? 0 : folder.RelativePath.Count(c => c == '/') + 1;
+                var name = depth == 0 ? folder.Name : folder.RelativePath;
+                output.WriteLine($"{new string(' ', depth * 2)}{name}  ({Plural(folder.Files.Count, "file")}{(folder.Children.Count > 0 ? $", {folder.TotalCount} with subfolders" : string.Empty)})");
+            }
+
+            return ExitCodes.Success;
+        }
+        catch (ConversionException ex)
+        {
+            errors.WriteLine(ex.Message);
+            return ExitCodes.Failed;
+        }
+    }
+
+    private static int Convert(ParsedOptions parsed, TextWriter output, TextWriter errors)
+    {
+        var options = parsed.Options;
+        try
+        {
+            if (parsed.Only.Count > 0)
+            {
+                options = options with { IncludedFolders = MailboxScanner.Expand(MailboxScanner.Scan(options.InputDirectory), parsed.Only) };
+            }
+
+            var result = new MailConverter(new ConsoleProgress(output, errors, options.Quiet)).Convert(options);
+
+            if (result.Folders.Count > 1)
+            {
+                WriteReport(result.Folders, output);
+            }
 
             if (result.OutputFiles.Count == 1)
             {
-                output.WriteLine($"Done. Added {Plural(result.Added, "message")} to {result.OutputFiles[0]}.");
+                output.WriteLine($"Done. Saved {Plural(result.Added, "file")} to {result.OutputFiles[0]}.");
             }
             else
             {
-                output.WriteLine($"Done. Added {Plural(result.Added, "message")}. That's too much for one .pst, so it's split into {result.OutputFiles.Count} files:");
+                output.WriteLine($"Done. Saved {Plural(result.Added, "file")}, split into {result.OutputFiles.Count} files:");
                 foreach (var file in result.OutputFiles)
                 {
                     output.WriteLine($"  {file}");
@@ -129,7 +171,8 @@ internal static class Cli
             errors.WriteLine(ex.Problem switch
             {
                 ConversionProblem.NoMail when !options.Recursive => $"{ex.Message} Add --recursive to include subfolders.",
-                ConversionProblem.OutputExists => $"{ex.Message} Choose another name with --output, or add --overwrite to replace it.",
+                ConversionProblem.MissingFolder when parsed.Only.Count > 0 => $"{ex.Message} Run with --list to see the folders.",
+                ConversionProblem.OutputExists => $"{ex.Message} Choose another place with --output, or add --overwrite.",
                 _ => ex.Message,
             });
             return ExitCodes.Failed;
@@ -141,9 +184,22 @@ internal static class Cli
         }
         catch (IOException ex)
         {
-            errors.WriteLine($"We couldn't write {options.OutputFile}: {ex.Message} Close it in Outlook if it's open, then try again.");
+            errors.WriteLine($"We couldn't write {options.OutputPath}: {ex.Message} Close it in Outlook if it's open, then try again.");
             return ExitCodes.Failed;
         }
+    }
+
+    private static void WriteReport(IReadOnlyList<FolderReport> folders, TextWriter output)
+    {
+        var width = Math.Max("Folder".Length, folders.Max(f => f.Folder.Length));
+        output.WriteLine();
+        output.WriteLine($"{"Folder".PadRight(width)}  {"Found",6}  {"Saved",6}");
+        foreach (var folder in folders)
+        {
+            output.WriteLine($"{folder.Folder.PadRight(width)}  {folder.Found,6}  {folder.Saved,6}");
+        }
+
+        output.WriteLine();
     }
 
     private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";

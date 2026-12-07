@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <!-- Same split as the core project: compile against MimeKit 5 only. -->
+    <PackageReference Include="MimeKit" Version="4.17.0" ExcludeAssets="compile" />
     <PackageReference Include="MsgKit" Version="3.1.0" />
     <PackageReference Include="XstReader.Api" Version="1.0.6" />
     <PackageReference Include="xunit" Version="2.9.2" />

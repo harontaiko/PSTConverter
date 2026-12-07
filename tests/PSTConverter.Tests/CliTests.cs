@@ -42,7 +42,7 @@ public sealed class CliTests : IDisposable
         Assert.Equal(ExitCodes.Success, Run([_temp.Combine("Inbox")]));
         Assert.True(File.Exists(_temp.Combine("Inbox.pst")));
         Assert.Contains("Added 1 of 1: a.eml", _output.ToString(), StringComparison.Ordinal);
-        Assert.Contains("Done. Added 1 message to", _output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Done. Saved 1 file to", _output.ToString(), StringComparison.Ordinal);
         Assert.Empty(_errors.ToString());
     }
 
@@ -54,13 +54,13 @@ public sealed class CliTests : IDisposable
 
         Assert.Equal(ExitCodes.CompletedWithSkips, Run([_temp.Combine("Inbox"), "-q"]));
         Assert.Contains("Skipped b.msg:", _errors.ToString(), StringComparison.Ordinal);
-        Assert.Contains("Skipped 1 file", _errors.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Skipped 1 file that", _errors.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("missing", false, "doesn't exist")]
     [InlineData("Empty", false, "Add --recursive")]
-    [InlineData("Inbox", true, "add --overwrite")]
+    [InlineData("Inbox", true, "or add --overwrite")]
     public void Problems_name_the_option_that_fixes_them(string folder, bool existingOutput, string expected)
     {
         Directory.CreateDirectory(_temp.Combine("Empty", "sub"));
@@ -74,6 +74,41 @@ public sealed class CliTests : IDisposable
         Assert.Equal(ExitCodes.Failed, Run([_temp.Combine(folder)]));
         Assert.Contains(expected, _errors.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("   at ", _errors.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void List_shows_each_folder_with_its_count()
+    {
+        _temp.WriteEml("Mail/a.eml", "A");
+        _temp.WriteEml("Mail/Clients/b.eml", "B");
+        _temp.WriteVcf("Mail/Clients/people.vcf", "Jane Doe");
+
+        Assert.Equal(ExitCodes.Success, Run([_temp.Combine("Mail"), "--list"]));
+        Assert.Equal(
+            ["Mail  (1 file, 3 with subfolders)", "  Clients  (2 files)"],
+            _output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
+    public void Only_and_format_convert_the_chosen_folder_and_report_by_folder()
+    {
+        _temp.WriteEml("Mail/a.eml", "A");
+        _temp.WriteEml("Mail/Clients/b.eml", "B");
+        _temp.WriteEml("Mail/Clients/2026/c.eml", "C");
+
+        Assert.Equal(ExitCodes.Success, Run([_temp.Combine("Mail"), "--only", "Clients", "--format", "eml", "-q"]));
+        Assert.True(File.Exists(_temp.Combine("Mail-eml", "Clients", "2026", "c.eml")));
+        Assert.False(File.Exists(_temp.Combine("Mail-eml", "a.eml")));
+        Assert.Contains("Mail/Clients/2026       1       1", _output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_unknown_only_folder_points_to_list()
+    {
+        _temp.WriteEml("Mail/a.eml", "A");
+
+        Assert.Equal(ExitCodes.Failed, Run([_temp.Combine("Mail"), "--only", "Nope"]));
+        Assert.Contains("Run with --list", _errors.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

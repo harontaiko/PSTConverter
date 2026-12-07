@@ -14,7 +14,7 @@ public class ArgumentParserTests
         var options = ParseOk(input);
 
         Assert.Equal(input, options.InputDirectory);
-        Assert.Equal(Path.Combine(Path.GetTempPath(), "Notification2.pst"), options.OutputFile);
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "Notification2.pst"), options.OutputPath);
         Assert.Equal("Notification2", options.FolderName);
         Assert.False(options.Recursive);
         Assert.False(options.Overwrite);
@@ -34,12 +34,44 @@ public class ArgumentParserTests
     {
         var options = ParseOk("mail", "-o", "out/archive.pst", "-f", " Archive ", "-r", "--overwrite", "-q");
 
-        Assert.Equal(Path.GetFullPath("out/archive.pst"), options.OutputFile);
+        Assert.Equal(Path.GetFullPath("out/archive.pst"), options.OutputPath);
         Assert.Equal("Archive", options.FolderName);
         Assert.True(options.Recursive);
         Assert.True(options.Overwrite);
         Assert.True(options.Quiet);
     }
+
+    [Fact]
+    public void Format_split_and_only_are_read()
+    {
+        var parsed = Assert.IsType<ParsedOptions>(ArgumentParser.Parse(["mail", "--format", "HTML", "--only", "Inbox", "--only", "Sent"]));
+        var split = Assert.IsType<ParsedOptions>(ArgumentParser.Parse(["mail", "-s", "1.5 GB"]));
+
+        Assert.Equal(OutputFormat.Html, parsed.Options.Format);
+        Assert.EndsWith("mail-html", parsed.Options.OutputPath, StringComparison.Ordinal);
+        Assert.Equal(["Inbox", "Sent"], parsed.Only);
+        Assert.True(parsed.Options.Recursive);
+        Assert.Equal((long)(1.5 * (1L << 30)), split.Options.SplitSizeBytes);
+    }
+
+    [Fact]
+    public void List_implies_recursive()
+    {
+        var parsed = Assert.IsType<ParsedOptions>(ArgumentParser.Parse(["mail", "--list"]));
+
+        Assert.True(parsed.ListOnly);
+        Assert.True(parsed.Options.Recursive);
+    }
+
+    [Theory]
+    [InlineData("500MB", 500L << 20)]
+    [InlineData("2g", 2L << 30)]
+    [InlineData("1024 kb", 1L << 20)]
+    [InlineData("10", null)]
+    [InlineData("0.5KB", null)]
+    [InlineData("lots", null)]
+    public void Sizes_are_read_in_binary_units(string text, long? expected) =>
+        Assert.Equal(expected, ArgumentParser.ParseSize(text));
 
     [Theory]
     [InlineData("-h")]
@@ -60,6 +92,9 @@ public class ArgumentParserTests
     [InlineData(new[] { "mail", "-o" }, "-o needs a value")]
     [InlineData(new[] { "mail", "--folder", " " }, "--folder needs a value")]
     [InlineData(new[] { "one", "two" }, "Give one input folder only")]
+    [InlineData(new[] { "mail", "--format", "pdf" }, "Unknown format pdf")]
+    [InlineData(new[] { "mail", "--split", "big" }, "Couldn't read the size big")]
+    [InlineData(new[] { "mail", "--format", "eml", "--split", "1GB" }, "--split works only with the pst format")]
     public void Mistakes_are_explained(string[] args, string expected)
     {
         var error = Assert.IsType<ParseError>(ArgumentParser.Parse(args));

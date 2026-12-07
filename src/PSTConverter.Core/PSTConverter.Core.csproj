@@ -2,13 +2,21 @@
 
   <PropertyGroup>
     <RootNamespace>PSTConverter</RootNamespace>
-    <Description>Converts folders of .eml and .msg files into an Outlook .pst file.</Description>
+    <Description>Converts folders of .eml, .msg, .vcf and .ics files into Outlook .pst, EML, MSG, HTML or MBOX.</Description>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MimeKit.Core" Version="5.0.0" />
+    <PackageReference Include="MsgKit" Version="3.1.0" />
     <PackageReference Include="MsgReader" Version="6.2.1" />
     <PackageReference Include="PstBuilder" Version="1.3.0" />
     <PackageReference Include="PstBuilder.Eml" Version="1.3.0" />
+    <PackageReference Include="PstBuilder.Pim" Version="1.3.0" />
+    <!--
+      PstBuilder.Eml is built against MimeKit 4, whose types clash with MimeKit 5 (used here and by MsgKit).
+      It still needs MimeKit 4 at run time, but this code compiles only against MimeKit 5.
+    -->
+    <PackageReference Include="MimeKit" Version="4.17.0" ExcludeAssets="compile" />
   </ItemGroup>
 
 </Project>

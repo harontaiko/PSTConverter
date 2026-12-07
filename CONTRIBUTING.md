@@ -22,15 +22,17 @@ connection or a screen.
 ## Where things are
 
 - `src/PSTConverter.Core`: the conversion itself, shared by both apps.
-  - `PstConverter.cs`: finds the mail files and writes the .pst file.
-  - `MsgMapper.cs`: turns a .msg file into a message for the .pst.
-  - `ConverterOptions.cs`: what to convert and where, with defaults.
+  - `Mailbox.cs`: finds the files and folders to convert.
+  - `MailReader.cs`: reads emails, and summarises files for the preview.
+  - `PimReader.cs`: splits .vcf and .ics files into single entries.
+  - `MailConverter.cs`: runs a conversion and reports on each folder.
+  - `PstOutputWriter.cs` and `FileOutputWriter.cs`: write each format.
 - `src/PSTConverter`: the command line.
   - `Cli.cs`: help text, the folder prompt, messages and exit codes.
   - `ArgumentParser.cs`: reads the command-line options.
 - `src/PSTConverter.Desktop`: the desktop app.
   - `MainViewModel.cs`: everything the window does, testable without a
-    screen.
+    screen. `FolderNode.cs` is one folder in the tree.
   - `MainWindow.axaml`: the window layout.
 - `tests/PSTConverter.Tests`: the tests.
 - `packaging/`: builds the Linux .deb and the macOS .app.

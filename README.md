@@ -2,8 +2,9 @@
 
 PSTConverter puts your saved emails into one Outlook file.
 
-It reads every .eml and .msg file in a folder and writes them into a .pst
-file. You can then open the .pst file in Outlook.
+It reads the .eml and .msg emails, .vcf contacts and .ics calendars in a
+folder and writes them into a .pst file that you can open in Outlook. It can
+also save them as .eml, .msg, web pages (.html) or mailbox files (.mbox).
 
 It works on Windows, Linux and macOS. It comes as a desktop app and as a
 command line. You don't need to install .NET or Outlook. It is free and open
@@ -59,17 +60,27 @@ tar -xzf PSTConverter-<version>-linux-x64.tar.gz
 
 ## Use the desktop app
 
-1. Click Browse and choose the folder with your emails.
-2. The app fills in where to save the .pst file and the folder name in
-   Outlook. Change them if you like.
-3. Tick "Include subfolders" to convert those too. They become folders
-   inside the .pst.
-4. Click "Convert to PST".
-5. When it finishes, click "Show in folder" to find your .pst file.
+1. Click "Choose folder" and pick the folder with your emails.
+2. On the left, you see the folder and its subfolders with how many files
+   each holds. Untick any folder you don't want to convert. Unticking a
+   folder also unticks the folders inside it.
+3. Click a folder to list its emails. Click an email to read it below the
+   list.
+4. Under "Save as", choose what to make:
+   - Outlook data file (.pst)
+   - Email files (.eml)
+   - Outlook messages (.msg)
+   - Web pages (.html)
+   - Mailbox files (.mbox)
+5. Check where to save. The app suggests a place next to your folder.
+6. For a .pst file, tick "Split the .pst every" to make several smaller
+   files, for example one every 2 GB.
+7. Click Convert. You can cancel at any time; nothing is saved if you do.
+8. When it finishes, the Results tab shows, for each folder, how many files
+   were found and how many were saved. Click "Show in folder" to find them.
 
-If a file can't be read, the app skips it, lists it, and carries on with
-the rest.
-
+If a file can't be read, the app skips it, lists it under Results, and
+carries on with the rest.
 
 ## Use the command line
 
@@ -83,26 +94,42 @@ Examples:
 
 ```
 PSTConverter ~/Mail/Notifications
-PSTConverter "C:\Users\me\Desktop\Notifications" -o "D:\Backup\Notifications.pst" --recursive
+PSTConverter ~/Mail --list
+PSTConverter ~/Mail --only Inbox --only "Clients/2026" --split 2GB
+PSTConverter "C:\Users\me\Desktop\Notifications" --format html -o "D:\Backup\Notifications"
 ```
 
-By default the .pst file is saved next to your folder and has the same name.
-For example, the folder Notifications becomes Notifications.pst.
+By default the output is saved next to your folder and has the same name.
+For example, the folder Notifications becomes Notifications.pst, or the
+folder Notifications-html for web pages.
 
 Options:
 
-- `-o`, `--output <file>`: where to save the .pst file.
-- `-f`, `--folder <name>`: the folder name inside the .pst. The default is
-  your folder's name. Use a slash to nest folders, such as `Archive/2024`.
-- `-r`, `--recursive`: also convert subfolders. They become folders inside
-  the .pst.
-- `--overwrite`: replace the .pst file if it already exists. Without this,
-  PSTConverter stops so it doesn't delete your work.
+- `-t`, `--format <name>`: what to make: `pst` (the default), `eml`, `msg`,
+  `html` or `mbox`.
+- `-o`, `--output <path>`: where to save. A .pst file, or a folder for the
+  other formats.
+- `-f`, `--folder <name>`: the top folder name inside the .pst or .mbox. The
+  default is your folder's name. Use a slash to nest folders, such as
+  `Archive/2024`.
+- `-r`, `--recursive`: also convert subfolders. They become folders in the
+  output.
+- `--only <folder>`: convert only this subfolder and the folders inside it.
+  Repeat it to choose more than one.
+- `-l`, `--list`: show each folder and how many files it holds, then stop.
+- `-s`, `--split <size>`: start a new .pst file at this size, such as `1GB`
+  or `500MB`.
+- `--overwrite`: replace an existing .pst file, or save into a folder that
+  already has files in it. Without this, PSTConverter stops so it doesn't
+  delete your work.
 - `-q`, `--quiet`: show only skipped files and the summary.
 - `-v`, `--version`: show the version.
 - `-h`, `--help`: show help.
 
 If you start the command line with no options, it asks for your folder.
+
+When several folders are converted, it ends with a table of how many files
+each folder had and how many were saved.
 
 When it finishes, it returns one of these exit codes:
 
@@ -110,17 +137,36 @@ When it finishes, it returns one of these exit codes:
 - 1: nothing was converted. The message tells you why.
 - 2: some files were converted and some were skipped.
 
-
 ## What gets converted
+
+Emails (.eml and .msg):
 
 - Subject, sender, recipients (To, Cc and Bcc) and dates.
 - Plain text and HTML bodies.
 - Attachments, including pictures inside the email.
-- Emails attached to .msg files, kept as .msg attachments.
+- Emails attached to .msg files, kept as attachments.
 
-Very large conversions are split into numbered files, such as Mail.pst and
-Mail-002.pst, because one .pst file holds up to about 3.4 GB.
+Contacts (.vcf) and calendars (.ics):
 
+- Each contact, event and task becomes its own item in the .pst.
+- A folder with only contacts becomes a Contacts folder in Outlook, and a
+  folder with only events becomes a Calendar folder.
+- In a folder that also has emails, contacts go into a Contacts subfolder
+  and events into a Calendar subfolder.
+- Tasks go into a Tasks subfolder.
+- For the other formats, .vcf and .ics files are copied as they are.
+
+Each format:
+
+- .pst: one Outlook file with your folders inside it. One .pst holds up to
+  about 3.4 GB. Bigger conversions are split into numbered files, such as
+  Mail.pst and Mail-002.pst.
+- .eml and .msg: one file per email, in folders like your original ones.
+  Files already in the chosen format are copied unchanged.
+- .html: one web page per email, with its attachments in a folder beside
+  it. The pages don't run scripts or load pictures from the internet.
+- .mbox: one mailbox file per folder, which Thunderbird and Apple Mail can
+  import.
 
 ## Build from source
 
@@ -194,8 +240,9 @@ A tag with a dash, such as v1.1.0-beta.1, makes a pre-release.
 All of these are open source:
 
 - PstBuilder (MIT) writes the .pst file.
-- MimeKit (MIT) reads .eml files.
+- MimeKit (MIT) reads and writes .eml files.
 - MsgReader (MIT) reads .msg files.
+- MsgKit (MIT) writes .msg files.
 - Avalonia (MIT) draws the desktop app.
 
 
