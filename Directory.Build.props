@@ -1,0 +1,19 @@
+<Project>
+  <!-- Settings shared by the app and its tests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Report vulnerable packages, direct and transitive, on every restore. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- Advisories are reported by the audit workflow; failing every build on a new one would block unrelated work. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- The build workflow overrides this from the release tag. -->
+    <Version>1.0.0</Version>
+    <Authors>harontaiko</Authors>
+    <Product>PSTConverter</Product>
+  </PropertyGroup>
+</Project>

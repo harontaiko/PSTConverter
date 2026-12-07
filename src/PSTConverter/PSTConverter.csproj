@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>PSTConverter</AssemblyName>
+    <RootNamespace>PSTConverter</RootNamespace>
+    <Description>Command line for converting folders of .eml and .msg files into an Outlook .pst file.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PSTConverter.Core\PSTConverter.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PSTConverter.Tests" />
+  </ItemGroup>
+
+</Project>

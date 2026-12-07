@@ -1,0 +1,142 @@
+name: Build and release
+
+# Every push to master builds both apps for each platform; a tag such as v1.2.0 also publishes a GitHub release.
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+    paths-ignore: ['**.md', '.gitignore', '.gitattributes', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # "smoke" marks targets the runner can execute, so the shipped command line itself is tested.
+          - { rid: win-x64, os: windows-latest, smoke: true }
+          - { rid: win-arm64, os: windows-latest, smoke: false }
+          - { rid: linux-x64, os: ubuntu-latest, smoke: true, deb: amd64 }
+          - { rid: linux-arm64, os: ubuntu-latest, smoke: false, deb: arm64 }
+          # macOS binaries are built on macOS so the SDK can sign them; unsigned ones won't start on Apple silicon.
+          - { rid: osx-arm64, os: macos-latest, smoke: true }
+          - { rid: osx-x64, os: macos-latest, smoke: false }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-publish-${{ matrix.rid }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-publish-${{ matrix.rid }}-
+
+      - name: Work out the version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="0.0.0-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Building $version"
+
+      - name: Publish the command line and the desktop app
+        run: |
+          for project in PSTConverter PSTConverter.Desktop; do
+            dotnet publish "src/$project/$project.csproj" -c Release -r ${{ matrix.rid }} -p:Version="$VERSION" -o publish
+          done
+
+      - name: Smoke-test the published binary
+        if: matrix.smoke
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          exe=./publish/PSTConverter
+          [[ "$RID" == win-* ]] && exe+=.exe
+          "$exe" --version | tr -d '\r' | grep -Fx "$VERSION"
+          mkdir -p smoke/Inbox/Sub
+          printf 'From: a@example.com\r\nTo: b@example.com\r\nSubject: Smoke\r\n\r\nBody\r\n' > smoke/Inbox/a.eml
+          cp smoke/Inbox/a.eml smoke/Inbox/Sub/b.eml
+          "$exe" smoke/Inbox --recursive --output smoke/out.pst
+          test -s smoke/out.pst
+
+      - name: Package for Windows
+        if: startsWith(matrix.rid, 'win-')
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish/PSTConverter.exe, publish/PSTConverterDesktop.exe, README.md, LICENSE `
+            -DestinationPath "dist/PSTConverter-$env:VERSION-${{ matrix.rid }}.zip"
+
+      - name: Package for Linux
+        if: startsWith(matrix.rid, 'linux-')
+        run: |
+          mkdir -p dist stage
+          cp publish/PSTConverter publish/PSTConverterDesktop README.md LICENSE stage/
+          tar -czf "dist/PSTConverter-$VERSION-${{ matrix.rid }}.tar.gz" -C stage .
+          packaging/linux/build-deb.sh publish "$VERSION" ${{ matrix.deb }} dist
+
+      - name: Package for macOS
+        if: startsWith(matrix.rid, 'osx-')
+        run: |
+          mkdir -p dist stage
+          packaging/macos/build-app.sh publish "$VERSION" stage
+          cp publish/PSTConverter README.md LICENSE stage/
+          tar -czf "dist/PSTConverter-$VERSION-${{ matrix.rid }}.tar.gz" -C stage .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PSTConverter-${{ matrix.rid }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub release
+    needs: publish
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS.txt
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--generate-notes --verify-tag --title "PSTConverter $GITHUB_REF_NAME")
+          # Tags such as v1.2.0-beta.1 are marked as pre-releases.
+          [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"

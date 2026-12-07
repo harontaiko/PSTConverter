@@ -361,3 +361,32 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# --- PSTConverter additions ---
+
+# Converted mailboxes and sample mail: these hold personal data
+*.pst
+*.ost
+/samples/
+/input/
+/output/
+
+# Packaging output from the build workflow and local publishes
+/dist/
+/out/
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.sln.iml
+.DS_Store
+Thumbs.db
+
+# Local environment files
+.env
+.env.*
+
+# Test output
+TestResults/
+coverage/
+*.trx
